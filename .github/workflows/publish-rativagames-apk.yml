@@ -1,0 +1,38 @@
+name: Publish RativaGames APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-rativagames-apk.yml'
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout portal
+        uses: actions/checkout@v4
+
+      - name: Download the validated Android APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifact downloads
+          gh run download 46728181256 --repo vt12gt/RativaGames --name RativaGames-Android-debug --dir artifact
+          APK="$(find artifact -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" downloads/RativaGames.apk
+          file downloads/RativaGames.apk
+          test "$(od -An -tx1 -N2 downloads/RativaGames.apk | tr -d ' \n')" = "504b"
+
+      - name: Publish APK in the GitHub Pages site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/RativaGames.apk
+          git commit -m "Publish RativaGames Android APK for direct portal download" || exit 0
+          git push
