@@ -22,7 +22,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p artifact downloads
-          gh run download 46728181256 --repo vt12gt/RativaGames --name RativaGames-Android-debug --dir artifact
+          gh run download 46771079899 --repo vt12gt/RativaGames --name RativaGames-Android-debug --dir artifact
           APK="$(find artifact -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           cp "$APK" downloads/RativaGames.apk
