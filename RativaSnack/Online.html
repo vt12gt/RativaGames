@@ -123,6 +123,17 @@ table.rec{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.rec t
 .jogar{width:36%;height:100%;display:flex;align-items:center;justify-content:center;gap:1.4vw;border:0;border-radius:2.4vh;font-size:11vh;line-height:1;background:linear-gradient(#ffd93f,#f7a800);box-shadow:0 1vh 0 #b0670a,0 1.8vh 2vh #6a3a0a55,inset 0 .5vh 0 #fff9;text-shadow:0 .5vh 0 #b0670a;-webkit-text-stroke:.25vh #b0670a;paint-order:stroke fill}
 .jogar svg{height:.8em;width:.8em;filter:drop-shadow(0 .4vh 0 #b0670a)}
 .jogar:active{box-shadow:0 .3vh 0 #b0670a,inset 0 .5vh 0 #fff9}
+.pixcard{position:relative;width:36%;height:100%;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:1vh;padding:1.5vh 1.7vw;border:.45vh solid #8d25ff;border-radius:2.5vh;background:radial-gradient(ellipse at 12% 8%,#7137ff 0%,transparent 48%),linear-gradient(145deg,#311078 0%,#4c16ad 48%,#24045e 100%);box-shadow:0 0 1.2vh #32d9ff,0 0 2.2vh #8d25ff,0 .8vh 0 #26005e,inset 0 .35vh 0 #ffffff55;color:#fff;text-align:left;text-shadow:0 .25vh .35vh #170039;overflow:hidden}
+.pixcard:before{content:'✦  ✨  ✦';position:absolute;right:1vw;top:.5vh;color:#63eaff;font-size:3.2vh;opacity:.9;pointer-events:none}
+.pixcard .dot{top:.5vh;right:.5vh;width:2.8vh;height:2.8vh;border:.35vh solid #fff;z-index:2}
+.pixcard-top{display:flex;align-items:center;gap:1.2vw;min-height:0}
+.pixcoin{flex:none;width:11vh;height:11vh;display:flex;align-items:center;justify-content:center;border-radius:50%;border:.55vh solid #ffdf62;background:radial-gradient(circle at 35% 25%,#fff18b,#f9b51d 62%,#d77a00);color:#ffd84a;font-size:7vh;font-style:normal;text-shadow:0 .45vh 0 #a85a00,0 0 .6vh #fff;box-shadow:0 .5vh .8vh #10002e99,inset 0 .35vh .4vh #fff9}
+.pixcard-title{display:block;font-size:6.2vh;line-height:1.02;white-space:nowrap}
+.pixcard-title em{color:#ffd52e;font-style:italic}
+.pixcard-title small{display:block;margin-top:.6vh;font-size:2.6vh;line-height:1.15;white-space:normal;color:#fff;font-weight:900}
+.pixcard-lock{display:flex;align-items:center;justify-content:center;gap:.8vw;width:100%;min-height:5.2vh;padding:.7vh .8vw;border:.35vh solid #ffd52e;border-radius:99px;color:#ffdf38;font-size:2.2vh;line-height:1.1;text-align:center;background:#22065f99}
+.pixcard-lock b{font-weight:1000}
+@media(max-height:360px){.pixcard-title{font-size:5vh}.pixcoin{width:9vh;height:9vh;font-size:6vh}.pixcard-title small{font-size:2.2vh}.pixcard-lock{font-size:1.9vh}}
 @media(max-height:360px){.hero-d{display:none}.hero-t{font-size:8vh}}
 @media(prefers-reduced-motion:no-preference){.hero-mouse{animation:mb 2.6s ease-in-out infinite}.jogar{animation:jp 2.2s ease-in-out infinite}}
 @keyframes mb{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-1.2vh)}}
@@ -539,13 +550,13 @@ body.rativa-online #quit{display:block!important;visibility:visible!important;po
   <button class="b3d sq" data-sheet="challenges"><span>🎯</span>Desafios<i id="dotM" class="dot hidden"></i></button>
   <button class="b3d sq gold" data-sheet="donations"><span>💜</span>Doações</button>
   <button class="b3d sq" data-sheet="ranking"><span>🏆</span>Ranking</button>
-  <button class="b3d sq gold" data-sheet="pixchallenge"><span>💸</span>DESAFIO PIX</button>
   <button class="b3d sq purple hidden" id="rativaStaffPanelBtn" type="button"><span>🛡️</span>PAINEL STAFF</button>
  </div>
 </div>
 <div class="m2bot">
  <button class="b3d gold freeb" data-sheet="games"><span>🎮</span>Jogos</button>
  <button class="jogar" id="play">Jogar <svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M6 3l15 9-15 9z" fill="#fff"/></svg></button>
+ <button class="pixcard" data-sheet="pixchallenge" aria-label="Desafio Pix: sala exclusiva para até 10 jogadores"><i class="dot"></i><span class="pixcard-top"><b class="pixcoin">P</b><span class="pixcard-title">Desafio <em>Pix</em><small>Sala exclusiva • Até 10 jogadores</small></span></span><span class="pixcard-lock">🔒 <b>Evento disponível apenas quando ativado pela Staff</b></span></button>
 </div>
 <div id="startBest" class="hidden"></div>
 </div></div>
