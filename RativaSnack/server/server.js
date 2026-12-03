@@ -396,8 +396,9 @@ wss.on('connection', (ws, req, user) => {
     }
     if (m.t === 'pix_admin_target') {
       const targetId = String(m.targetId || '');
-      if (!room || !room.observers.has(user.id) || !room.players.has(targetId)) { send(ws, { t: 'pix_admin_result', ok: false, error: 'target_not_available' }); return; }
-      send(ws, { t: 'pix_admin_target', ok: true, targetId });
+      const watchedRoom = [...rooms.values()].find(candidate => candidate.observers.has(user.id) && candidate.players.has(targetId));
+      if (!watchedRoom) { send(ws, { t: 'pix_admin_result', ok: false, error: 'target_not_available' }); return; }
+      send(ws, { t: 'pix_admin_target', ok: true, targetId, challengeId: watchedRoom.challengeId });
       return;
     }
     if (m.t === 'pix_admin_leave') {
