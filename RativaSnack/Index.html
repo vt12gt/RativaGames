@@ -56,6 +56,7 @@ function readSession(){
    history.replaceState(null,'',location.pathname+location.search);
   }else{
    portalToken=localStorage.getItem(PORTAL_TOKEN_KEY)||'';
+   if(portalToken&&!portalNick)portalNick=String(localStorage.getItem('rativa_snack_account_nick')||'').slice(0,24);
    if(!portalToken){
     const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||'null');
     if(saved&&typeof saved.token==='string')portalToken=saved.token;
@@ -71,7 +72,7 @@ function readSession(){
 function saveSnackSession(player){
  portalNick=String(playerValue(player,'nickname','apelido','nick','display_name','name','username')||portalNick||'Jogador').slice(0,24);
  const id=playerValue(player,'id','user_id','userId','account_id','accountId','public_id','publicId')||'';
- try{sessionStorage.setItem(AUTH_KEY,JSON.stringify({token:portalToken,id,nick:portalNick}))}catch(e){}
+ try{sessionStorage.setItem(AUTH_KEY,JSON.stringify({token:portalToken,id,nick:portalNick}));if(portalNick)localStorage.setItem('rativa_snack_account_nick',portalNick)}catch(e){}
 }
 function returnToPortal(message){
  status(message);
@@ -86,7 +87,7 @@ async function validateConnection(){
   const response=await fetch(PORTAL_API+'/api/me',{method:'GET',headers:{Authorization:'Bearer '+portalToken,Accept:'application/json'},cache:'no-store',signal:controller.signal});
   let data={};try{data=await response.json()}catch(e){}
   if(response.status===401||response.status===403){
-   try{localStorage.removeItem(PORTAL_TOKEN_KEY);sessionStorage.removeItem(AUTH_KEY)}catch(e){}
+   try{localStorage.removeItem(PORTAL_TOKEN_KEY);localStorage.removeItem('rativa_snack_account_nick');sessionStorage.removeItem(AUTH_KEY)}catch(e){}
    portalToken='';portalNick='';
    returnToPortal('🔒 Sua sessão RativaGames expirou. Voltando para entrar novamente…');
    return false;
