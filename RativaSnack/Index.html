@@ -126,4 +126,14 @@ addEventListener('offline',()=>status('🔴 Sem internet — o modo Offline cont
 addEventListener('storage',event=>{if(event.key===PORTAL_TOKEN_KEY&&event.newValue){portalToken=event.newValue;validateConnection()}});
 // O Service Worker único é registrado pelo portal Rativa Games.
 </script>
+
+<script>
+// Registra o cache offline também a partir da tela inicial do APK/PWA.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(error => console.warn('RativaSnack: falha ao ativar modo offline', error));
+  }, { once: true });
+}
+</script>
 </body></html>
