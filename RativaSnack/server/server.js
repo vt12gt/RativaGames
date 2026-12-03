@@ -365,7 +365,7 @@ wss.on('connection', (ws, req, user) => {
     addPlayer(existingRoom, user, ws);
   }
 
-  ws.on('message', raw => {
+  ws.on('message', async raw => {
     let m;
     try { m = JSON.parse(raw.toString()); } catch (_) { return; }
     let roomId = roomByUser.get(user.id);
@@ -374,6 +374,14 @@ wss.on('connection', (ws, req, user) => {
     if (m.t === 'pix_join') {
       const challengeId = String(m.challengeId || '').trim();
       if (!challengeId || challengeId.length > 100 || roomByUser.has(user.id)) { send(ws, { t: 'room_closed', message: 'Não foi possível entrar no Desafio Pix.' }); return; }
+      let verified;
+      try { verified = await snackUpstream('/api/challenge', 'GET', undefined, user.token); }
+      catch (_) { send(ws, { t: 'room_closed', message: 'Não foi possível validar sua inscrição no Desafio Pix.' }); return; }
+      const challenge = verified && verified.data && verified.data.challenge;
+      const registered = challenge && Array.isArray(challenge.players) && challenge.players.some(p => String(p.user_id) === String(user.id));
+      if (verified.status !== 200 || !verified.data.ok || !challenge || String(challenge.id) !== challengeId || challenge.status !== 'active' || !registered) {
+        send(ws, { t: 'room_closed', message: 'Inscrição não encontrada ou Desafio Pix já iniciado.' }); return;
+      }
       const roomKey = 'pix:' + challengeId;
       room = rooms.get(roomKey);
       if (!room) room = createRoom('challenge', challengeId);
