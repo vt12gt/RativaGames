@@ -578,7 +578,8 @@ body.rativa-online #quit{display:block!important;visibility:visible!important;po
 <script>
 (()=>{
 const OFFLINE_MODE=new URLSearchParams(location.search).get('offline')==='1';
-const OFFLINE_ACCOUNT_NICK=(()=>{try{return decodeURIComponent(new URLSearchParams(location.search).get('ratopolis_nick')||'').trim().slice(0,24)}catch(e){return ''}})();'use strict';
+const OFFLINE_ACCOUNT_NICK=(()=>{try{return (new URLSearchParams(location.search).get('ratopolis_nick')||'').trim().slice(0,24)}catch(e){return ''}})();
+if(OFFLINE_MODE){const onlineFetch=window.fetch.bind(window);window.fetch=(input,init)=>{const raw=typeof input==='string'?input:(input&&input.url)||'';let same=false;try{same=new URL(raw,location.href).origin===location.origin}catch(e){}return same?onlineFetch(input,init):Promise.reject(new Error('Recurso indisponível no modo Offline'))}}'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas');let ctx=canvas.getContext('2d');
 
 /* ============ Configuração ============ */
