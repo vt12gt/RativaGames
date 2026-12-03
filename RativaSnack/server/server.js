@@ -376,7 +376,8 @@ wss.on('connection', (ws, req, user) => {
       if (!challengeId || challengeId.length > 100 || roomByUser.has(user.id)) { send(ws, { t: 'room_closed', message: 'Não foi possível entrar no Desafio Pix.' }); return; }
       const roomKey = 'pix:' + challengeId;
       room = rooms.get(roomKey);
-      if (!room) { room = createRoom('challenge', challengeId); room.started = true; }
+      if (!room) room = createRoom('challenge', challengeId);
+      room.started = true;
       if (room.players.size >= MAX_PLAYERS) { send(ws, { t: 'full' }); return; }
       addPlayer(room, user, ws);
       return;
