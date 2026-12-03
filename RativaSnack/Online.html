@@ -1136,7 +1136,7 @@ function mpApply(m){if(m.full){mpMeta.clear();mpFoodMap.clear()}if(Array.isArray
  if(typeof m.md==='string'&&MODES[m.md]&&m.md!==mode)mode=m.md;if(Array.isArray(m.ts))teamScore=[mpN(m.ts[0]),mpN(m.ts[1])];wave=mpN(m.wv)||1;waveKills=mpN(m.wk);bossDown=!!m.bd;ol.left=typeof m.rt==='number'?m.rt:-1;if(typeof m.bk==='number'&&m.bk!==B.k)setB(m.bk);if(typeof m.ar==='number'&&ARENAS[m.ar]&&ARENAS[m.ar]!==ARENA){ARENA=ARENAS[m.ar];OBS=ARENA.o.map(a=>({x:a[0]*worldW,y:a[1]*worldH,w:a[2]*worldW,h:a[3]*worldH,k:a[4]}))}
  if(!m.me)return;const me=mpMk(m.me),os=(Array.isArray(m.o)?m.o:[]).slice(0,16).map(mpMk),prevMap=new Map(snakes.map(x=>[x.mpid,x]));for(const ns of [me,...os]){const ps=prevMap.get(ns.mpid);if(ps&&ps.alive&&ns.alive){const dx=ns.x-ps.x,dy=ns.y-ps.y;if(dx*dx+dy*dy<160000){ns.tx=ns.x;ns.ty=ns.y;ns.ta=ns.angle;for(const q of ns.segments){q.x-=dx;q.y-=dy}ns.x=ps.x;ns.y=ps.y;ns.angle=ps.angle}}}me.isBot=false;player=me;bots=os;snakes=[me,...os];boss=null;for(const x of snakes)if(x.boss){boss=x;break}
  gameTime=mpN(m.t);score=me.length*5;if(!me.alive){if(!deathUiActive)showDeathPanel(Date.now()+3000);if(mpOnline)ensureOnlineExit();if(!mpDeadMsg){mpDeadMsg=true;showToast('💀 Você caiu! Reaparecendo...',2.5)}}if(me.alive){mpDeadMsg=false;hideDeathPanel();if(mpOnline)ensureOnlineExit()}}
-function mpClientTick(dt){if(!player)return;if(mode==='survival'&&mpOnline&&player.alive)ol.survivalAliveTime=(ol.survivalAliveTime||0)+dt;{const k=Math.min(1,dt*16);for(const sn of snakes){if(sn.tx!==undefined){const dx=(sn.tx-sn.x)*k,dy=(sn.ty-sn.y)*k;sn.x+=dx;sn.y+=dy;sn.angle+=diff(sn.angle,sn.ta===undefined?sn.angle:sn.ta)*k;for(const q of sn.segments){q.x+=dx;q.y+=dy}}}}const tx=CFG.solidWalls?camTarget(player.x,W,worldW,CFG.camMargin):player.x-W/2,ty=CFG.solidWalls?camTarget(player.y,H,worldH,CFG.camMargin):player.y-H/2,k=Math.min(1,dt*14);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+function mpClientTick(dt){if(!player)return;if(mode==='survival'&&mpOnline&&player.alive)ol.survivalAliveTime=(ol.survivalAliveTime||0)+dt;{const k=Math.min(1,dt*16);for(const sn of snakes){if(sn.tx!==undefined){const dx=(sn.tx-sn.x)*k,dy=(sn.ty-sn.y)*k;sn.x+=dx;sn.y+=dy;sn.angle+=diff(sn.angle,sn.ta===undefined?sn.angle:sn.ta)*k;for(const q of sn.segments){q.x+=dx;q.y+=dy}}}}const watched=ol.adminSpectator&&ol.pixWatchTargetId?olRemoteAvatars.get(String(ol.pixWatchTargetId)):null,focus=watched&&watched.alive?watched:player;const tx=CFG.solidWalls?camTarget(focus.x,W,worldW,CFG.camMargin):focus.x-W/2,ty=CFG.solidWalls?camTarget(focus.y,H,worldH,CFG.camMargin):focus.y-H/2,k=Math.min(1,dt*14);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
  if(!mpAway&&pointer.down&&pointer.hasDirection)mpTargetAng=Math.atan2(pointer.dirY,pointer.dirX);mpAng+=diff(mpAng,mpTargetAng)*Math.min(1,dt*12);
  mpAcc+=dt;if(mpAcc>=1/30){mpAcc=0;if(ol.authoritative){olSend({t:'input',a:+mpAng.toFixed(3),b:!mpAway&&boostHold?1:0,p:false})}else if(mpDC&&mpDC.readyState==='open'){mpDC.send(JSON.stringify({a:+mpAng.toFixed(2),b:!mpAway&&boostHold?1:0,away:!!mpAway}))}}
  mpAcc2+=dt;if(mpAcc2>=.5){mpAcc2=0;updateHud(true)}}
@@ -1176,7 +1176,7 @@ function rwHtml(){wkEnsure();const left=7-((today()+4)%7),rk=(r,d)=>d?2:r?0:1,ca
  return `<div class="mnote">🗓️ Missões da semana • faltam ${left} dia(s) • completar todas: +300 🧀 e o 🐀 Rato Dourado (na 1ª vez)</div>${W.map(x=>x.h).join('')}<div class="mnote">🏅 Marcos de vitórias, chefes e eventos • resgate único • o 10º chefe libera o 🐀 Rato Domador de Chefes</div>${M.map(x=>x.h).join('')}`}
 /* ===== Multiplayer ONLINE: conta + salas automáticas por WebSocket. Nada disso roda no modo offline. ===== */
 const RATO_SERVER_URL='https://rato-snack-multiplayer.onrender.com';
-let mpOnline=false;const ol={url:RATO_SERVER_URL,token:'',id:'',nick:'',ws:null,inRoom:false,isHost:false,hostId:null,hostType:'bot-pro',hostLabel:'Bot Pro',mode:'quick',players:[],tries:0,bye:false,view:false,survivalAliveTime:0,staffRoles:[],roomId:'',authoritative:false};
+let mpOnline=false;const ol={url:RATO_SERVER_URL,token:'',id:'',nick:'',ws:null,inRoom:false,isHost:false,hostId:null,hostType:'bot-pro',hostLabel:'Bot Pro',mode:'quick',players:[],tries:0,bye:false,view:false,survivalAliveTime:0,staffRoles:[],roomId:'',authoritative:false,adminSpectator:false,pixChallengeId:'',pixWatchTargetId:''};
 const olEsc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const OL_ERR={sessao_invalida:'Sua sessão RativaGames expirou. Entre novamente pelo portal.',conexao:'Não foi possível conectar ao servidor online.'};
 function olLoad(){try{ol.token=String(localStorage.getItem('ratopolis_session_token')||'')}catch(e){ol.token=''}ol.url=RATO_SERVER_URL;olSave()}
@@ -1195,6 +1195,10 @@ function olFinalizeMatch(kind){if(ol.matchFinalized||!mpOnline||!ol.inRoom||!pla
 async function olConnect(){if(ol.ws&&ol.ws.readyState===1)return;const issued=await olApi('/api/ws-ticket',{},ol.token);if(issued.s!==200||!issued.ticket)throw new Error('sessao_invalida');return new Promise((res,rej)=>{let done=false;const ws=new WebSocket(olWs(ol.url)+'/ws?ticket='+encodeURIComponent(issued.ticket));ol.ws=ws;
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.t==='hello'&&!done){done=true;res()}olMsg(m)};ws.onerror=()=>{if(!done){done=true;rej(new Error('conexao'))}};ws.onclose=ev=>{if(ol.ws===ws)ol.ws=null;if(!done){done=true;rej(new Error('fechada'))}olClosed(ev.code)}})}
 function olSend(o){if(ol.ws&&ol.ws.readyState===1){ol.ws.send(JSON.stringify(o));return true}return false}
+async function olPixAdminWatch(challengeId){await olConnect();olSend({t:'pix_admin_watch',challengeId:String(challengeId)});}
+function olStartPixAdminSpectator(m){ol.adminSpectator=true;ol.inRoom=true;ol.mode='challenge';ol.pixChallengeId=String(m.challengeId||'');ol.pixWatchTargetId='';ol.players=m.players||[];mpOnline=true;mpRole='relay';mpPending=false;ol.authoritative=false;startGame('challenge');if(player)player.alive=false;for(const b of bots)if(b)b.alive=false;olPixAdminPanel();showToast('🛡️ Modo telespectador administrador ativado.',3)}
+function olPixAdminPanel(){if(!ol.adminSpectator)return;let box=document.getElementById('pixAdminSpectatorPanel');if(!box){box=document.createElement('div');box.id='pixAdminSpectatorPanel';box.style.cssText='position:fixed;z-index:99999;top:58px;right:8px;width:min(230px,48vw);max-height:42vh;overflow:auto;background:#211033ed;border:1px solid #d7b45a;border-radius:12px;padding:8px;color:#fff;font:12px system-ui;box-shadow:0 5px 22px #0009';document.body.appendChild(box);box.addEventListener('click',e=>{const b=e.target.closest('[data-pix-watch]');if(!b)return;ol.pixWatchTargetId=String(b.dataset.pixWatch);olSend({t:'pix_admin_target',targetId:ol.pixWatchTargetId});olPixAdminPanel()})}const list=(ol.players||[]).filter(p=>p&&p.id);box.innerHTML='<b>🛡️ STAFF • ESPECTADOR ADMINISTRADOR</b><div style="margin:5px 0">Acompanhando: '+olEsc((ol.players||[]).find(p=>String(p.id)===ol.pixWatchTargetId)?.nick||'Selecione um jogador')+'</div>'+list.map(p=>'<button data-pix-watch="'+olEsc(p.id)+'" style="display:block;width:100%;margin:3px 0;padding:7px;border:1px solid #8b70a8;border-radius:7px;background:'+(String(p.id)===ol.pixWatchTargetId?'#80602b':'#39234f')+';color:white;text-align:left">'+olEsc(p.nick||'Jogador')+' • '+(p.online?'Online':'Reconectando')+'</button>').join('')+'<button id="pixAdminSpectatorExit" style="width:100%;margin-top:6px;padding:7px;border:0;border-radius:7px;background:#7d3548;color:white">SAIR DA OBSERVAÇÃO</button>';const exit=document.getElementById('pixAdminSpectatorExit');if(exit)exit.onclick=()=>{olSend({t:'pix_admin_leave'});olEndPixAdminSpectator();if(ol.ws&&ol.ws.readyState===1)ol.ws.close()}}
+function olEndPixAdminSpectator(){const box=document.getElementById('pixAdminSpectatorPanel');if(box)box.remove();ol.adminSpectator=false;ol.pixChallengeId='';ol.pixWatchTargetId='';ol.inRoom=false;olRemoteAvatars.clear();if(running){running=false;document.body.classList.remove('rativa-playing')}toMenu();}
 const olRoomKey=k=>k==='mundial'?'BOSS_MUNDIAL':k==='boss'?'BOSS':String(k||'quick').toUpperCase();
 const olRoomMatches=m=>!!m&&m.mode===ol.mode&&(!m.roomKey||m.roomKey===olRoomKey(ol.mode));
 function olRejectRoom(message){ol.view=false;mpClose();toMenu();gAlert(message||'Não foi possível entrar nesta sala.');}
@@ -1203,7 +1207,7 @@ function olDC(uid){return{get readyState(){return ol.ws&&ol.ws.readyState===1?'o
 function olGuestDC(){return{get readyState(){return ol.ws&&ol.ws.readyState===1?'open':'closed'},send(str){olSend({t:'in',d:str})},close(){}}}
 function olHello(){olSend({t:'in',d:JSON.stringify({h:ol.nick,rat:prefs.rat,col:prefs.color,sk:prefs.skin,hat:prefs.hat,cloth:prefs.cloth})})}
 function olEnsureRoomExitButton(){const p=$('pause');if(p&&ol&&ol.inRoom&&mpOnline&&running&&!ended){p.classList.remove('online-exit');p.classList.remove('hidden');p.textContent='Ⅱ';p.setAttribute('aria-label','Abrir menu pausado')}return p}
-function olLeaveRoom(){ol.authoritative=false;olRemoteAvatars.clear();olVoiceStop();ol.roomId='';olLiveEvent=null;const eh=document.getElementById('rativaLiveEventHud');if(eh)eh.remove();if(ol.ws&&ol.ws.readyState===1&&ol.inRoom)olSend(ol.isHost?{t:'ctl',k:'end'}:{t:'leave'});ol.inRoom=false;ol.players=[];ol.bye=false;mpConns.length=0;mpSlots.length=0}
+function olLeaveRoom(){if(ol.adminSpectator)olSend({t:'pix_admin_leave'});ol.adminSpectator=false;const pixBox=document.getElementById('pixAdminSpectatorPanel');if(pixBox)pixBox.remove();ol.authoritative=false;olRemoteAvatars.clear();olVoiceStop();ol.roomId='';olLiveEvent=null;const eh=document.getElementById('rativaLiveEventHud');if(eh)eh.remove();if(ol.ws&&ol.ws.readyState===1&&ol.inRoom)olSend(ol.isHost?{t:'ctl',k:'end'}:{t:'leave'});ol.inRoom=false;ol.players=[];ol.bye=false;mpConns.length=0;mpSlots.length=0}
 function olClosed(code){olVoiceStop();if(ol.bye){ol.bye=false;return}if(code===4001){showToast('⚠️ Sua conta entrou em outro aparelho.',4);ol.inRoom=false;if(mpOnline){mpLeave();toMenu()}return}if(code===4003){ol.inRoom=false;olClearExpired();showToast('Sua sessão RativaGames expirou. Entre novamente no portal.',5);if(mpOnline){mpLeave();toMenu()}return}
  if(!ol.token)return;ol.tries++;if(ol.tries>12){if(ol.inRoom){showToast('Conexão perdida.',3);ol.inRoom=false;if(mpOnline){mpLeave();toMenu()}}return}if(ol.inRoom)showToast('📶 Conexão perdida. Reconectando…',3);setTimeout(()=>{if(ol.token&&navigator.onLine!==false)olConnect().then(()=>{ol.tries=0}).catch(()=>olClosed(1006))},Math.min(8000,1000*ol.tries))}
 function olSlotBind(c){const i=Math.max(0,c.slot-1);mpSlots[i]=c;if(bots[i]){if(!bots[i].alive)respawnBot(i);mpBind(bots[i],c)}}
@@ -1336,7 +1340,7 @@ function olShowGlobalAnnouncement(m){
 function olRelayPeer(uid){uid=String(uid||'');let c=mpConns.find(x=>String(x.uid)===uid);if(c)return c;c={uid,nick:'Jogador',open:true,slot:mpConns.length+1,dc:{get readyState(){return ol.ws&&ol.ws.readyState===1?'open':'closed'},get bufferedAmount(){return ol.ws?ol.ws.bufferedAmount:0},send(data){olSend({t:'st',to:uid,d:String(data)})},close(){this._closed=true}}};mpConns.push(c);return c}
 const olRemoteAvatars=new Map();let olAvatarClock=0;
 function olRelayAvatarTick(dt){
- if(!mpOnline||!ol.inRoom||!player)return;
+ if(!mpOnline||!ol.inRoom||!player||ol.adminSpectator)return;
  olAvatarClock+=dt;if(olAvatarClock<.08)return;olAvatarClock=0;
  const seg=Array.isArray(player.segments)?player.segments:[],g=[];
  const step=Math.max(1,Math.ceil(seg.length/90));
@@ -1358,6 +1362,10 @@ function olApplyRemoteAvatar(m){
 function olMsg(m){
  switch(m.t){
   case 'avatar':olApplyRemoteAvatar(m);break;
+  case 'pix_admin_joined':olStartPixAdminSpectator(m);break;
+  case 'pix_roster':ol.players=m.players||[];olPixAdminPanel();break;
+  case 'pix_room_end':olEndPixAdminSpectator();break;
+  case 'pix_admin_result':if(!m.ok)showToast(m.error==='staff_permission_required'?'Acesso exclusivo da Staff.':'Não foi possível acompanhar esse jogador.',3);break;
   case 'staff_panel_access':if(m.allowed)olShowStaffPanelButton(m.roles||[]);break;
   case 'global_announcement':if(m.kind==='staff_online'||m.kind==='manual')olShowGlobalAnnouncement(m);break;
   case 'room_closed':olRejectRoom(m.message||wbMsg());break;
@@ -1690,7 +1698,7 @@ const PIX_CHALLENGE_API='https://rativasnack-pix-challenge-api-dev.juniorgmj69.w
 async function pixChallengeApi(path,body){const r=await fetch(PIX_CHALLENGE_API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ol.token},body:body?JSON.stringify(body):undefined,cache:'no-store'});let j={};try{j=await r.json()}catch(_){}return Object.assign({s:r.status},j)}
 const pixFmt=c=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(c)||0)/100);
 async function initPixChallengeSheet(){
- const root=document.getElementById('pixChallengeRoot');if(!root)return;
+ const root=document.getElementById('pixChallengeRoot');if(!root)return;root.style.maxHeight='calc(100dvh - 190px)';root.style.overflowY='auto';root.style.overscrollBehavior='contain';root.style.touchAction='pan-y';root.style.webkitOverflowScrolling='touch';
  const esc=olEsc;
  const btn='border:0;border-radius:9px;padding:10px 13px;background:#ffc72f;color:#27134a;font-weight:900;margin:4px';
  const input='width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #9870b9;background:#180d2a;color:white;margin:4px 0';
@@ -1714,7 +1722,7 @@ async function initPixChallengeSheet(){
    if(c.status==='active')html+='<div style="border-top:1px solid #76509a;margin-top:10px;padding-top:10px"><b>Enviar comprovante do depósito</b><input id="pixChAmount" style="'+input+'" type="number" min="1" step=".01" placeholder="Valor em R$"><input id="pixChProof" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"><button id="pixChDeposit" style="'+btn+'">ENVIAR COMPROVANTE</button></div>';
    if(staff){
     html+='<div style="border-top:1px solid #76509a;margin-top:10px;padding-top:10px"><b>CONTROLE DA STAFF</b><p>Participantes e IDs:</p>'+(c.players||[]).map(p=>'<p>'+esc(p.nickname)+' • '+esc(p.user_id)+'</p>').join('');
-    if(c.status==='active')html+='<button id="pixChStart" style="'+btn+'">INICIAR E BLOQUEAR ENTRADAS</button>';
+    if(c.status==='active')html+='<button id="pixChStart" style="'+btn+'">INICIAR E BLOQUEAR ENTRADAS</button>';html+='<button id="pixChAdminWatch" style="'+btn+'">🛡️ ENTRAR COMO TELESPECTADOR ADMINISTRADOR</button>';
     if(c.status==='started')html+='<label>ID do vencedor (conta do jogador)</label><input id="pixChWinner" style="'+input+'" placeholder="ID do participante"><button id="pixChFinish" style="'+btn+'">ENCERRAR E CALCULAR 80/20</button>';
     html+='</div>';
    }
@@ -1733,7 +1741,8 @@ async function initPixChallengeSheet(){
   const call=async(action,extra={})=>{const x=await pixChallengeApi('/api/challenge',{action,challenge_id:c?.id,...extra});if(x.s<200||x.s>=300||!x.ok)throw Error(x.error||'Falha na operação');return x};
   const bind=async(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=async()=>{el.disabled=true;try{await fn();await initPixChallengeSheet()}catch(e){alert(e.message);el.disabled=false}}};
   await bind('pixChCreate',()=>call('create',{pix_key:document.getElementById('pixChKey').value.trim(),password:document.getElementById('pixChPass').value.trim()}).then(x=>alert('Sala criada! ID: '+x.challenge.room_id+'\nSenha: '+x.room_password+'\nGuarde a senha; ela não será exibida novamente.')));
-  await bind('pixChJoin',()=>call('join',{password:document.getElementById('pixChJoinPass').value}));
+  await bind('pixChJoin',async()=>{await call('join',{password:document.getElementById('pixChJoinPass').value});await olConnect();ol.mode='challenge';ol.inRoom=true;olSend({t:'pix_join',challengeId:String(c.id)});});
+  await bind('pixChAdminWatch',()=>olPixAdminWatch(c.id));
   await bind('pixChStart',()=>call('start'));
   await bind('pixChFinish',()=>call('finish',{winner_user_id:document.getElementById('pixChWinner').value.trim()}));
   await bind('pixChDeposit',async()=>{const f=document.getElementById('pixChProof').files[0],amount=Number(document.getElementById('pixChAmount').value);if(!f)throw Error('Selecione o comprovante.');if(f.size>1048576)throw Error('Arquivo máximo: 1 MB.');const data=await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(String(rd.result).split(',')[1]);rd.onerror=no;rd.readAsDataURL(f)});await call('deposit',{amount_reais:amount,file_name:f.name,mime_type:f.type,data_base64:data})});
