@@ -8,6 +8,7 @@ const { firstAvailableRoom: selectAvailableRoom } = require('./room-allocator');
 const PORT = Number(process.env.PORT || 8787);
 const RATOPOLIS_API_URL = String(process.env.RATOPOLIS_API_URL || 'https://ratopolis-api-dev-v30.juniorgmj69.workers.dev').replace(/\/+$/, '');
 const RATO_SNACK_API_URL = String(process.env.RATO_SNACK_API_URL || 'https://rato-snack-api-dev.juniorgmj69.workers.dev').replace(/\/+$/, '');
+const PIX_CHALLENGE_API_URL = String(process.env.PIX_CHALLENGE_API_URL || 'https://rativasnack-pix-challenge-api-dev.juniorgmj69.workers.dev').replace(/\/+$/, '');
 const ALLOWED_ORIGINS = new Set([
   'https://vt12gt.github.io',
   'https://ratopolis-cadastro-teste.pages.dev',
@@ -72,6 +73,18 @@ async function upstream(path, method, body, token) {
   return { status: response.status, data };
 }
 
+async function pixChallengeUpstream(path, method, body, token) {
+  const headers = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const response = await fetch(PIX_CHALLENGE_API_URL + path, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(12000)
+  });
+  let data = {};
+  try { data = await response.json(); } catch (_) {}
+  return { status: response.status, data };
+}
 async function snackUpstream(path, method, body, token) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -375,7 +388,7 @@ wss.on('connection', (ws, req, user) => {
       const challengeId = String(m.challengeId || '').trim();
       if (!challengeId || challengeId.length > 100 || roomByUser.has(user.id)) { send(ws, { t: 'room_closed', message: 'Não foi possível entrar no Desafio Pix.' }); return; }
       let verified;
-      try { verified = await snackUpstream('/api/challenge', 'GET', undefined, user.token); }
+      try { verified = await pixChallengeUpstream('/api/challenge', 'GET', undefined, user.token); }
       catch (_) { send(ws, { t: 'room_closed', message: 'Não foi possível validar sua inscrição no Desafio Pix.' }); return; }
       const challenge = verified && verified.data && verified.data.challenge;
       const registered = challenge && Array.isArray(challenge.players) && challenge.players.some(p => String(p.user_id) === String(user.id));
