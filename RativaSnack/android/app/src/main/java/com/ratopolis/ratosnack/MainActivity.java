@@ -9,6 +9,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ServiceWorkerWebSettings;
+import android.os.Build;
 import android.net.Uri;
 
 public class MainActivity extends Activity {
@@ -36,15 +39,23 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        // Remote HTTPS origin enables automatic updates and persistent offline cache.
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ServiceWorkerWebSettings swSettings = ServiceWorkerController.getInstance().getServiceWorkerWebSettings();
+            swSettings.setCacheMode(WebSettings.LOAD_DEFAULT);
+            swSettings.setBlockNetworkLoads(false);
+            swSettings.setAllowContentAccess(false);
+            swSettings.setAllowFileAccess(false);
+        }
         gameView.setWebChromeClient(new WebChromeClient());
         gameView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -63,7 +74,7 @@ public class MainActivity extends Activity {
         });
         setContentView(gameView);
         if (savedInstanceState == null) {
-            gameView.loadUrl("file:///android_asset/www/index.html");
+            gameView.loadUrl("https://vt12gt.github.io/RativaGames/RativaSnack/Index.html");
         } else {
             gameView.restoreState(savedInstanceState);
         }
