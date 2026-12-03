@@ -170,8 +170,6 @@ function createRoom(mode, challengeId = null) {
     players: new Map(),
     observers: new Map(),
     challengeId: challengeId ? String(challengeId) : null,
-    observers: new Map(),
-    challengeId: challengeId ? String(challengeId) : null,
     hostId: null,
     hostType: 'bot-pro',
     started: false,
