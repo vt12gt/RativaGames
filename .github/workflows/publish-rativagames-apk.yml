@@ -1,6 +1,7 @@
 name: Publish RativaGames APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -28,6 +29,11 @@ jobs:
           cp "$APK" downloads/RativaGames.apk
           file downloads/RativaGames.apk
           test "$(od -An -tx1 -N2 downloads/RativaGames.apk | tr -d ' \n')" = "504b"
+
+      - name: Verify the RativaGames app package
+        run: |
+          test -s downloads/RativaGames.apk
+          echo "APK principal RativaGames pronto para publicação."
 
       - name: Publish APK in the GitHub Pages site
         run: |
