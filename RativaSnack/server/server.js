@@ -141,10 +141,12 @@ function send(ws, message) {
 }
 function broadcast(room, message, exceptId) {
   for (const p of room.players.values()) if (p.id !== exceptId) send(p.ws, message);
+  for (const observer of room.observers.values()) send(observer.ws, message);
 }
 function roster(room) {
   const players = roomPlayers(room);
   for (const p of room.players.values()) send(p.ws, { t: 'roster', mode: room.mode, hostType: room.hostType, hostLabel: 'Bot Pro', players });
+  for (const observer of room.observers.values()) send(observer.ws, { t: 'pix_roster', mode: room.mode, challengeId: room.challengeId, players });
 }
 function clearCountdown(room) {
   if (room.countdown) clearTimeout(room.countdown);
@@ -157,13 +159,19 @@ function destroyRoom(room, notify = true) {
     roomByUser.delete(p.id);
     if (notify) send(p.ws, { t: 'end' });
   }
+  for (const observer of room.observers.values()) if (notify) send(observer.ws, { t: 'pix_room_end' });
   room.players.clear();
+  room.observers.clear();
 }
-function createRoom(mode) {
+function createRoom(mode, challengeId = null) {
   const room = {
     mode,
-    id: crypto.randomUUID(),
+    id: challengeId ? 'pix:' + String(challengeId) : crypto.randomUUID(),
     players: new Map(),
+    observers: new Map(),
+    challengeId: challengeId ? String(challengeId) : null,
+    observers: new Map(),
+    challengeId: challengeId ? String(challengeId) : null,
     hostId: null,
     hostType: 'bot-pro',
     started: false,
@@ -205,7 +213,7 @@ function addPlayer(room, user, ws) {
   roomByUser.set(user.id, room.id);
   if (!room.hostId) room.hostId = user.id;
   const isHost = room.hostId === user.id;
-  send(ws, { t: 'joined', host: room.hostId, isHost, hostType: room.hostType, hostLabel: 'Bot Pro', mode: room.mode, players: roomPlayers(room) });
+  send(ws, { t: 'joined', roomId: room.id, roomKey: room.challengeId ? 'CHALLENGE' : undefined, host: room.hostId, isHost, hostType: room.hostType, hostLabel: 'Bot Pro', mode: room.mode, players: roomPlayers(room) });
   if (isHost) {
     // Host does not need a peer_join event for itself.
   } else {
@@ -365,6 +373,39 @@ wss.on('connection', (ws, req, user) => {
     let roomId = roomByUser.get(user.id);
     let room = roomId && rooms.get(roomId);
 
+    if (m.t === 'pix_join') {
+      const challengeId = String(m.challengeId || '').trim();
+      if (!challengeId || challengeId.length > 100 || roomByUser.has(user.id)) { send(ws, { t: 'room_closed', message: 'Não foi possível entrar no Desafio Pix.' }); return; }
+      const roomKey = 'pix:' + challengeId;
+      room = rooms.get(roomKey);
+      if (!room) { room = createRoom('challenge', challengeId); room.started = true; }
+      if (room.players.size >= MAX_PLAYERS) { send(ws, { t: 'full' }); return; }
+      addPlayer(room, user, ws);
+      return;
+    }
+    if (m.t === 'pix_admin_watch') {
+      const roles = Array.isArray(user.roles) ? user.roles : [];
+      if (!roles.some(role => ['founder', 'spadmin', 'gm'].includes(role))) { send(ws, { t: 'pix_admin_result', ok: false, error: 'staff_permission_required' }); return; }
+      const challengeId = String(m.challengeId || '').trim();
+      if (!challengeId || challengeId.length > 100) { send(ws, { t: 'pix_admin_result', ok: false, error: 'invalid_challenge' }); return; }
+      const roomKey = 'pix:' + challengeId;
+      room = rooms.get(roomKey);
+      if (!room) room = createRoom('challenge', challengeId);
+      room.observers.set(user.id, { id: user.id, nick: user.nick, ws, roles });
+      send(ws, { t: 'pix_admin_joined', challengeId, roomId: room.id, started: room.started, players: roomPlayers(room), roles });
+      roster(room);
+      return;
+    }
+    if (m.t === 'pix_admin_target') {
+      const targetId = String(m.targetId || '');
+      if (!room || !room.observers.has(user.id) || !room.players.has(targetId)) { send(ws, { t: 'pix_admin_result', ok: false, error: 'target_not_available' }); return; }
+      send(ws, { t: 'pix_admin_target', ok: true, targetId });
+      return;
+    }
+    if (m.t === 'pix_admin_leave') {
+      for (const candidate of rooms.values()) if (candidate.observers.has(user.id)) { candidate.observers.delete(user.id); roster(candidate); break; }
+      return;
+    }
     if (m.t === 'play') {
       if (room && room.players.has(user.id)) {
         addPlayer(room, user, ws);
@@ -426,6 +467,7 @@ wss.on('connection', (ws, req, user) => {
       roomPlayer.kills = Math.max(0, Math.min(1000000, Math.floor(Number(a.ki) || 0)));
       roomPlayer.size = Math.max(0, Math.min(10000, Math.floor(Number(a.l) || 0)));
       const snapshot = { t: 'avatar', id: user.id, a };
+      for (const observer of room.observers.values()) if (observer.ws && observer.ws.bufferedAmount <= 98304) send(observer.ws, snapshot);
       for (const target of room.players.values()) {
         if (target.id === user.id || !target.ws || target.ws.bufferedAmount > 98304) continue;
         send(target.ws, snapshot);
@@ -458,6 +500,7 @@ wss.on('connection', (ws, req, user) => {
 
   ws.on('close', () => {
     if (socketsByUser.get(user.id) === ws) socketsByUser.delete(user.id);
+    for (const candidate of rooms.values()) { const observer = candidate.observers.get(user.id); if (observer && observer.ws === ws) { candidate.observers.delete(user.id); roster(candidate); } }
     const id = roomByUser.get(user.id);
     const room = id && rooms.get(id);
     if (room) {
