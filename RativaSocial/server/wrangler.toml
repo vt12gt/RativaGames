@@ -1,0 +1,8 @@
+name = "rativa-social-api"
+main = "worker.js"
+compatibility_date = "2026-12-11"
+
+[[d1_databases]]
+binding = "SOCIAL_DB"
+database_name = "rativa-social-db"
+database_id = "866c5a1d-d06b-445d-a6db-f24dfd954a14"
