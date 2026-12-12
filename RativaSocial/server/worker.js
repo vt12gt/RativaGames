@@ -74,7 +74,7 @@ export default {
     const rows=await db.prepare("SELECT u.portal_user_id,u.nickname,u.bio,u.profile_visibility FROM social_users u WHERE u.nickname LIKE ? AND u.portal_user_id<>? AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.portal_user_id) OR (b.blocker_id=u.portal_user_id AND b.blocked_id=?)) ORDER BY u.nickname COLLATE NOCASE LIMIT 20").bind("%"+q+"%",user.id,user.id,user.id).all();
     return json({ok:true,users:rows.results||[]},200,origin||ALLOWED_ORIGIN);
    }
-   const publicProfile=path.match(/^\\/api\\/social\\/users\\/([^/]+)$/);
+   const publicProfile=path.match(/^\/api\/social\/users\/([^/]+)$/);
    if(publicProfile&&request.method==="GET"){
     const target=decodeURIComponent(publicProfile[1]);
     if(await blocked(db,user.id,target))return json({ok:false,error:"profile_unavailable"},404,origin||ALLOWED_ORIGIN);
