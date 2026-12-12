@@ -54,18 +54,20 @@ function unwrap(d){const q=[d],seen=new Set();while(q.length&&seen.size<12){cons
 async function verifySession(){
  let token='';try{token=localStorage.getItem(TOKEN_KEY)||''}catch{}sessionToken=token;
  if(!token){$('authLabel').textContent='Entre no portal para continuar';$('apiStatus').textContent='Sessão não encontrada';$('apiDot').className='dot off';$('apiDetail').textContent='Abra a Rativa Social depois de entrar na sua conta RativaGames.';return}
+ let phase='Validação da conta RativaGames';
  try{
   const r=await fetch(AUTH_API+'/api/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
-  const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||'Sessão inválida');
+  const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error('API central respondeu HTTP '+r.status+': '+(d.error||d.erro||'sessão não validada'));
   const p=unwrap(d)||{},nick=String(pick(p,'nickname','apelido','nick','name','username','nome')||'Jogador');currentUserId=String(p.id||p.player_id||p.playerId||p.user_id||p.userId||'');
-  $('authLabel').textContent='Conta conectada';$('topNick').textContent=nick;$('sideNick').textContent=nick;
+  $('authLabel').textContent='Conta RativaGames validada';$('topNick').textContent=nick;$('sideNick').textContent=nick;
   const initial=[...nick][0]?.toUpperCase()||'R';$('topAvatar').textContent=initial;$('sideAvatar').textContent=initial;$('composeAvatar').textContent=initial;
+  phase='Conexão com o serviço Rativa Social';
   const sr=await fetch(SOCIAL_API+'/api/social/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
-  const sd=await sr.json().catch(()=>({}));if(!sr.ok||!sd.ok)throw new Error(sd.error||'Serviço social indisponível');
+  const sd=await sr.json().catch(()=>({}));if(!sr.ok||!sd.ok)throw new Error('Worker social respondeu HTTP '+sr.status+': '+(sd.error||sd.erro||'resposta inválida'));
   $('apiStatus').textContent='Conta RativaGames conectada à Rativa Social';$('apiDot').className='dot ok';$('apiDetail').textContent='Seu perfil social está pronto. Seus dados dos jogos continuam separados.';
   $('previewNotice').hidden=true;
   $('profileBio').value=sd.profile?.bio||'';$('profileVisibility').value=sd.profile?.profile_visibility||'public';$('messagePolicy').value=sd.profile?.message_policy||'friends';await Promise.all([loadFeed(),loadFriends(),loadStories(),loadInbox()]);
- }catch(e){$('authLabel').textContent='Verifique seu login';$('apiStatus').textContent='Não foi possível conectar';$('apiDot').className='dot off';$('apiDetail').textContent=e.message}
+ }catch(e){$('authLabel').textContent='Falha na conexão';$('apiStatus').textContent=phase;$('apiDot').className='dot off';$('apiDetail').textContent=e.message;$('previewNotice').textContent=phase+': '+e.message+' — atualize depois de alguns instantes.'}
 }
 async function socialFetch(path,options={}){const r=await fetch(SOCIAL_API+path,{...options,headers:{Accept:'application/json',Authorization:'Bearer '+sessionToken,'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Falha na Rativa Social');return d}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
