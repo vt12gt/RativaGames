@@ -1,50 +1,53 @@
 # Rativa Social — backend isolado
 
-## Objetivo desta etapa
+## Infraestrutura provisionada
 
-Preparar o backend social sem alterar o Portal, RativaSnack, RativaPolis, Workers existentes ou qualquer banco já utilizado pelos jogos.
+- Worker independente: `rativa-social-api`
+- URL: https://rativa-social-api.juniorgmj69.workers.dev
+- Banco D1 exclusivo: `rativa-social-db`
+- Binding do Worker: `SOCIAL_DB`
+- Região primária: ENAM (leste da América do Norte)
+- Migração inicial aplicada e conferida: 9 tabelas sociais criadas.
+- Acesso workers.dev habilitado; sem rota/domínio personalizado.
+- Nenhum banco ou Worker dos jogos foi alterado.
 
-## Infraestrutura planejada
+## Autenticação
 
-- Um Worker novo e independente para a API social.
-- Um banco D1 novo e exclusivo, conectado apenas pelo binding `SOCIAL_DB`.
-- O Worker valida cada sessão chamando o endpoint central existente `/api/me`; não recebe senha, não emite token e não copia credenciais.
-- O banco social guarda somente o identificador central do usuário, nickname e dados próprios da rede.
-- Origem CORS inicial limitada ao GitHub Pages oficial do projeto.
-- Nenhum deploy, criação de recurso Cloudflare ou alteração de binding foi executado nesta etapa.
+O Worker valida a sessão chamando `GET /api/me` na API central existente. Ele não recebe senha, não emite token e não armazena o token central. O banco social guarda o identificador central do jogador e dados próprios da rede.
 
-## Arquivos
+## Rotas atualmente implantadas
 
-- `migrations/0001_social_schema.sql`: esquema inicial exclusivo do banco social.
-- `worker.js`: base da API independente, validação remota da sessão e leitura/edição inicial de perfil/privacidade.
+- `GET /health`: informa o serviço e modo de fundação.
+- `GET /api/social/me`: valida a sessão central, cria o perfil social inicial e retorna o perfil.
+- `PATCH /api/social/profile`: atualiza bio, visibilidade pública/privada e política de mensagens.
 
-## Binding necessário quando autorizado
+## Modelo de dados preparado
 
-`SOCIAL_DB` — banco D1 NOVO, vazio e exclusivo da Rativa Social.
+- `social_users`: perfil e preferências.
+- `social_posts`: publicações permanentes.
+- `social_stories`: Stories com data de expiração.
+- `social_follows`: seguir/seguidores e pedidos pendentes para perfis privados.
+- `social_friendships`: amizade com aceite.
+- `social_blocks`: bloqueios.
+- `social_messages`: mensagens privadas persistentes.
+- `social_reports`: denúncias.
+- `social_notifications`: notificações.
 
-Variável opcional:
-- `AUTH_API_URL`: URL da API central de autenticação; padrão atual: `https://ratopolis-api-dev-v30.juniorgmj69.workers.dev`.
+## Arquivos do projeto
 
-## Rotas implementadas na fundação
+- `migrations/0001_social_schema.sql`: esquema exclusivo do banco social.
+- `worker.js`: API independente.
+- `wrangler.toml`: configuração local do Worker e binding D1.
 
-- `GET /health`: saúde do serviço.
-- `GET /api/social/me`: valida sessão central e cria/retorna perfil social inicial.
-- `PATCH /api/social/profile`: altera somente bio, visibilidade do perfil e política de mensagens.
+## Segurança e próximos passos
 
-## Modelo de dados já preparado
-
-Usuários sociais, publicações permanentes, Stories, seguidores, amizades com aceite, bloqueios, mensagens, denúncias e notificações. Stories possuem `expires_at`; a expiração e remoção no servidor será implementada junto do endpoint de Stories e da rotina agendada.
-
-## Segurança antes de produção
-
-- Validar identidade no servidor em cada rota privada.
-- Nunca aceitar o ID do autor vindo do corpo da requisição.
-- Aplicar regras de perfil privado, seguidores, amizades e bloqueios no servidor, não apenas na interface.
-- Adicionar rate limits, limites de payload, validação de mídia, logs de moderação e política de retenção.
-- Não armazenar token central em D1, logs ou URLs.
-- Mensagens e mídia não devem ser públicas por padrão.
-- Testar com duas contas e dois aparelhos antes de adicionar o link ao portal ou APK.
+- Aplicar autorização de leitura e escrita no servidor para perfil privado, seguidores, amizades e bloqueios.
+- Implementar endpoints de posts, Stories, seguir, amizade, mensagens, notificações, denúncias e bloqueios.
+- Adicionar rate limits, limites de payload, validação de mídia e logs de moderação.
+- Implementar expiração e limpeza agendada de Stories.
+- Testar com duas contas e dois aparelhos antes de liberar a interface.
+- Não guardar token central em D1, logs ou URLs.
 
 ## Estado
 
-Código de fundação preparado para revisão. Ainda não está implantado nem conectado à interface pública.
+Infraestrutura criada e Worker implantado. A fundação do perfil está no ar, mas a rede social ainda não está pronta para uso público: feed, Stories, relações e mensagens ainda não têm rotas operacionais. A interface pública ainda não foi conectada ao backend.
