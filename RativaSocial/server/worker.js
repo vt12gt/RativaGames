@@ -96,7 +96,7 @@ export default {
     const follows=!!(await db.prepare("SELECT 1 FROM social_follows WHERE follower_id=? AND followed_id=? AND status='active'").bind(user.id,target).first());
     const friends=(await friendship(db,user.id,target))==="accepted";
     if(p.profile_visibility==="private"&&target!==user.id&&!follows&&!friends)return json({ok:true,profile:{portal_user_id:p.portal_user_id,nickname:p.nickname,bio:p.bio,profile_visibility:"private"},locked:true,can_follow:true},200,origin||ALLOWED_ORIGIN);
-    const posts=await db.prepare("SELECT id,body,visibility,created_at FROM social_posts WHERE author_id=? AND deleted_at IS NULL AND (visibility='public' OR (visibility='followers' AND ?) OR (visibility='friends' AND ?)) ORDER BY created_at DESC LIMIT 30").bind(target,follows?1:0,friends?1:0).all();
+    const posts=await db.prepare("SELECT id,body,visibility,created_at FROM social_posts WHERE author_id=? AND deleted_at IS NULL AND (?=1 OR visibility='public' OR (visibility='followers' AND ?) OR (visibility='friends' AND ?)) ORDER BY created_at DESC LIMIT 30").bind(target,target===user.id?1:0,follows?1:0,friends?1:0).all();
     return json({ok:true,profile:p,posts:posts.results||[],is_following:follows,is_friend:friends},200,origin||ALLOWED_ORIGIN);
    }
    if(path==="/api/social/posts"&&request.method==="POST"){
