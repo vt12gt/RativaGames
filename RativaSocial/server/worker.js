@@ -68,6 +68,24 @@ export default {
     const profile=await db.prepare("SELECT portal_user_id,nickname,profile_visibility,bio,avatar_key,message_policy,created_at FROM social_users WHERE portal_user_id=?").bind(user.id).first();
     return json({ok:true,profile},200,origin||ALLOWED_ORIGIN);
    }
+   if(path==="/api/social/search"&&request.method==="GET"){
+    const q=(url.searchParams.get("q")||"").trim().slice(0,40);
+    if(q.length<2)return json({ok:true,users:[]},200,origin||ALLOWED_ORIGIN);
+    const rows=await db.prepare("SELECT u.portal_user_id,u.nickname,u.bio,u.profile_visibility FROM social_users u WHERE u.nickname LIKE ? AND u.portal_user_id<>? AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.portal_user_id) OR (b.blocker_id=u.portal_user_id AND b.blocked_id=?)) ORDER BY u.nickname COLLATE NOCASE LIMIT 20").bind("%"+q+"%",user.id,user.id,user.id).all();
+    return json({ok:true,users:rows.results||[]},200,origin||ALLOWED_ORIGIN);
+   }
+   const publicProfile=path.match(/^\\/api\\/social\\/users\\/([^/]+)$/);
+   if(publicProfile&&request.method==="GET"){
+    const target=decodeURIComponent(publicProfile[1]);
+    if(await blocked(db,user.id,target))return json({ok:false,error:"profile_unavailable"},404,origin||ALLOWED_ORIGIN);
+    const p=await db.prepare("SELECT portal_user_id,nickname,bio,profile_visibility,message_policy,created_at FROM social_users WHERE portal_user_id=?").bind(target).first();
+    if(!p)return json({ok:false,error:"user_not_found"},404,origin||ALLOWED_ORIGIN);
+    const follows=!!(await db.prepare("SELECT 1 FROM social_follows WHERE follower_id=? AND followed_id=? AND status='active'").bind(user.id,target).first());
+    const friends=(await friendship(db,user.id,target))==="accepted";
+    if(p.profile_visibility==="private"&&target!==user.id&&!follows&&!friends)return json({ok:true,profile:{portal_user_id:p.portal_user_id,nickname:p.nickname,bio:p.bio,profile_visibility:"private"},locked:true,can_follow:true},200,origin||ALLOWED_ORIGIN);
+    const posts=await db.prepare("SELECT id,body,visibility,created_at FROM social_posts WHERE author_id=? AND deleted_at IS NULL AND (visibility='public' OR (visibility='followers' AND ?) OR (visibility='friends' AND ?)) ORDER BY created_at DESC LIMIT 30").bind(target,follows?1:0,friends?1:0).all();
+    return json({ok:true,profile:p,posts:posts.results||[],is_following:follows,is_friend:friends},200,origin||ALLOWED_ORIGIN);
+   }
    if(path==="/api/social/posts"&&request.method==="POST"){
     const b=await body(request);if(typeof b.body!=="string"||!b.body.trim()||b.body.length>5000)return json({ok:false,error:"invalid_post"},400,origin||ALLOWED_ORIGIN);
     const visibility=b.visibility||"followers";if(!["public","followers","friends"].includes(visibility))return json({ok:false,error:"invalid_visibility"},400,origin||ALLOWED_ORIGIN);
