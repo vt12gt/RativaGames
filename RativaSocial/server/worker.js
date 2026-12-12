@@ -47,7 +47,7 @@ async function visiblePost(db,viewer,postId) {
   const follows=!!(await db.prepare("SELECT 1 FROM social_follows WHERE follower_id=? AND followed_id=? AND status='active'").bind(viewer,p.author_id).first());
   const friends=(await friendship(db,viewer,p.author_id))==="accepted";
   if(p.profile_visibility==="private"&&!follows&&!friends)return null;
-  if(p.visibility==="public"&&p.profile_visibility==="public")return p;
+  if(p.visibility==="public"&&(p.profile_visibility==="public"||follows||friends))return p;
   if(p.visibility==="followers"&&follows)return p;
   if(p.visibility==="friends"&&friends)return p;
   return null;
