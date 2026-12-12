@@ -116,8 +116,8 @@ export default {
     const postId=decodeURIComponent(postLike[1]),p=await visiblePost(db,user.id,postId);
     if(!p)return json({ok:false,error:"post_unavailable"},404,origin||ALLOWED_ORIGIN);
     if(request.method==="POST"){
-     await db.prepare("INSERT INTO social_likes(post_id,user_id) VALUES(?,?) ON CONFLICT(post_id,user_id) DO NOTHING").bind(postId,user.id).run();
-     if(p.author_id!==user.id)await notify(db,p.author_id,user.id,"post_like",postId);
+     const liked=await db.prepare("INSERT INTO social_likes(post_id,user_id) VALUES(?,?) ON CONFLICT(post_id,user_id) DO NOTHING").bind(postId,user.id).run();
+     if((liked.meta?.changes||0)>0&&p.author_id!==user.id)await notify(db,p.author_id,user.id,"post_like",postId);
     }else await db.prepare("DELETE FROM social_likes WHERE post_id=? AND user_id=?").bind(postId,user.id).run();
     const count=await db.prepare("SELECT COUNT(*) AS total FROM social_likes WHERE post_id=?").bind(postId).first();
     return json({ok:true,liked:request.method==="POST",like_count:count?.total||0},200,origin||ALLOWED_ORIGIN);
