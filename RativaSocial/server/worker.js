@@ -16,9 +16,18 @@ async function authenticate(req,env) {
   const base=String(env.AUTH_API_URL||DEFAULT_AUTH_API).replace(/\/+$/,"");
   const res=await fetch(base+"/api/me",{headers:{Authorization:"Bearer "+token,Accept:"application/json"},redirect:"error",cf:{cacheTtl:0}});
   if(!res.ok)return null;
-  const p=await res.json().catch(()=>null), u=p?.jogador||p?.player||p?.user||null;
-  if(!p||p.ok===false||!u?.id||!u?.nickname||(u.status&&u.status!=="active"))return null;
-  return {id:String(u.id),nickname:String(u.nickname)};
+  const p=await res.json().catch(()=>null);
+  if(!p||p.ok===false)return null;
+  const queue=[p],seen=new Set(); let u=null;
+  while(queue.length&&seen.size<12){
+    const item=queue.shift(); if(!item||typeof item!=="object"||seen.has(item))continue; seen.add(item);
+    const id=item.id??item.user_id??item.userId??item.player_id??item.playerId;
+    const nickname=item.nickname??item.nick??item.username??item.nome??item.apelido;
+    if(id!=null&&String(id).trim()&&nickname!=null&&String(nickname).trim()){u=item;break;}
+    for(const key of ["jogador","player","user","usuario","perfil","data","result"])if(item[key]&&typeof item[key]==="object")queue.push(item[key]);
+  }
+  if(!u||(u.status&&u.status!=="active"))return null;
+  return {id:String(u.id??u.user_id??u.userId??u.player_id??u.playerId),nickname:String(u.nickname??u.nick??u.username??u.nome??u.apelido)};
 }
 async function ensure(db,u) {
   await db.prepare("INSERT INTO social_users(portal_user_id,nickname) VALUES(?,?) ON CONFLICT(portal_user_id) DO UPDATE SET nickname=excluded.nickname,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(u.id,u.nickname).run();
