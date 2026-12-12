@@ -19,6 +19,7 @@ O Worker valida a sessão chamando `GET /api/me` na API central existente. Ele n
 
 - GET /health: informa o serviço.
 - GET /api/social/me e PATCH /api/social/profile: perfil e preferências.
+- GET /api/social/search?q=... e GET /api/social/users/:id: busca de pessoas e visualização de perfil com respeito à privacidade.
 - POST /api/social/posts, GET /api/social/feed e DELETE /api/social/posts/:id: publicações permanentes em texto e feed com regras de visibilidade.
 - POST/GET /api/social/stories: Stories em texto com expiração lógica de 24 horas.
 - POST/DELETE /api/social/users/:id/follow, GET /api/social/follow-requests e POST /api/social/follow-requests/:id/accept: seguir e aceitar pedidos de perfis privados.
@@ -50,9 +51,9 @@ O Worker valida a sessão chamando `GET /api/me` na API central existente. Ele n
 
 - Todas as rotas sociais exigem uma sessão central válida; o token não é gravado no D1.
 - A API aplica limites de tamanho, validação de campos, CORS restrito e verificações de bloqueio/visibilidade nas rotas implementadas.
-- A interface já valida a sessão central, carrega o perfil, feed e lista de amigos, e permite publicar texto.
+- A interface já valida a sessão central, carrega o perfil, feed, Stories e lista de amigos; permite publicar texto, buscar pessoas, abrir perfis, publicar Stories em texto, editar preferências e iniciar conversas privadas.
 - Stories ainda são somente texto; upload de fotos/vídeos não foi implementado.
-- Mensagens e notificações têm endpoints, mas a interface de conversas, presença em tempo real e atualização automática ainda precisam ser construídas.
+- Mensagens têm endpoints e uma interface inicial para buscar uma pessoa, abrir a conversa e enviar/ler mensagens. Presença em tempo real, caixa de entrada de conversas recentes e atualização automática ainda precisam ser construídas.
 - Stories deixam de aparecer após 24 horas; a limpeza física periódica ainda não foi configurada.
 - Rate limiting persistente, controles de moderação administrativa, testes de integração com duas contas e revisão de segurança continuam pendentes.
 - Não liberar para uso público até concluir esses testes.
