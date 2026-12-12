@@ -70,9 +70,20 @@ async function verifySession(){
 async function socialFetch(path,options={}){const r=await fetch(SOCIAL_API+path,{...options,headers:{Accept:'application/json',Authorization:'Bearer '+sessionToken,'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Falha na Rativa Social');return d}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function loadFeed(){
- try{const d=await socialFetch('/api/social/feed');const host=$('feedPosts');host.innerHTML='';$('feedEmpty').hidden=(d.posts||[]).length>0;
- (d.posts||[]).forEach(p=>{const el=document.createElement('article');el.className='post panel';el.innerHTML='<div class="posthead"><div class="avatar">'+esc((p.nickname||'?')[0].toUpperCase())+'</div><div class="grow"><b>'+esc(p.nickname)+'</b><span class="small muted">'+new Date(p.created_at).toLocaleString('pt-BR')+'</span></div></div><div class="postbody"><p>'+esc(p.body).replace(/\n/g,'<br>')+'</p></div><div class="post-actions"><button class="like-btn" data-post="`+esc(p.id)+`">`${p.liked_by_me?'♥':'♡'}} Curtir · ${Number(p.like_count||0)}`</button><button class="comment-toggle" data-post="`+esc(p.id)+`">▢ Comentar · ${Number(p.comment_count||0)}`</button></div><div class="comments-area" id="comments-`+esc(p.id)+`" hidden style="padding:10px 14px;border-top:1px solid #ffffff12"><div class="comments-list small muted">Carregue os comentários…</div><div style="display:flex;gap:7px;margin-top:8px"><input class="comment-input" placeholder="Escreva um comentário…" maxlength="1200" style="flex:1;min-width:0;padding:9px;border-radius:9px;background:#100d1d;color:white;border:1px solid var(--line)"><button class="btn primary comment-send">Enviar</button></div></div>';host.appendChild(el);el.querySelector('.like-btn').addEventListener('click',()=>toggleLike(p.id,!!p.liked_by_me));el.querySelector('.comment-toggle').addEventListener('click',()=>toggleComments(p.id));el.querySelector('.comment-send').addEventListener('click',()=>sendComment(p.id,el));});
- if(!d.posts?.length)$('feedEmpty').textContent='Ainda não há publicações. Seja o primeiro a compartilhar um momento!';
+ try{
+  const d=await socialFetch('/api/social/feed'),host=$('feedPosts');host.innerHTML='';$('feedEmpty').hidden=(d.posts||[]).length>0;
+  (d.posts||[]).forEach(p=>{
+   const el=document.createElement('article');el.className='post panel';
+   el.innerHTML='<div class="posthead"><div class="avatar">'+esc((p.nickname||'?')[0].toUpperCase())+'</div><div class="grow"><b>'+esc(p.nickname)+'</b><span class="small muted">'+new Date(p.created_at).toLocaleString('pt-BR')+'</span></div></div>'+
+    '<div class="postbody"><p>'+esc(p.body).replace(/\\n/g,'<br>')+'</p></div>'+
+    '<div class="post-actions"><button class="like-btn">'+(p.liked_by_me?'♥':'♡')+' Curtir · '+Number(p.like_count||0)+'</button><button class="comment-toggle">▢ Comentar · '+Number(p.comment_count||0)+'</button></div>'+
+    '<div class="comments-area" id="comments-'+esc(p.id)+'" hidden style="padding:10px 14px;border-top:1px solid #ffffff12"><div class="comments-list small muted">Carregue os comentários…</div><div style="display:flex;gap:7px;margin-top:8px"><input class="comment-input" placeholder="Escreva um comentário…" maxlength="1200" style="flex:1;min-width:0;padding:9px;border-radius:9px;background:#100d1d;color:white;border:1px solid var(--line)"><button class="btn primary comment-send">Enviar</button></div></div>';
+   host.appendChild(el);
+   el.querySelector('.like-btn').addEventListener('click',()=>toggleLike(p.id,!!p.liked_by_me));
+   el.querySelector('.comment-toggle').addEventListener('click',()=>toggleComments(p.id));
+   el.querySelector('.comment-send').addEventListener('click',()=>sendComment(p.id,el));
+  });
+  if(!d.posts?.length)$('feedEmpty').textContent='Ainda não há publicações. Seja o primeiro a compartilhar um momento!';
  }catch(e){$('feedEmpty').hidden=false;$('feedEmpty').textContent='Não foi possível carregar o feed: '+e.message}
 }
 async function toggleLike(postId,liked){
