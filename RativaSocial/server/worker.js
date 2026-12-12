@@ -39,6 +39,19 @@ async function notify(db,to,actor,kind,target) {
   if(to===actor)return;
   await db.prepare("INSERT INTO social_notifications(id,user_id,actor_id,kind,target_id) VALUES(?,?,?,?,?)").bind(id(),to,actor,kind,target||null).run();
 }
+async function visiblePost(db,viewer,postId) {
+  const p=await db.prepare("SELECT p.id,p.author_id,p.visibility,u.profile_visibility FROM social_posts p JOIN social_users u ON u.portal_user_id=p.author_id WHERE p.id=? AND p.deleted_at IS NULL").bind(postId).first();
+  if(!p)return null;
+  if(p.author_id===viewer)return p;
+  if(await blocked(db,viewer,p.author_id))return null;
+  const follows=!!(await db.prepare("SELECT 1 FROM social_follows WHERE follower_id=? AND followed_id=? AND status='active'").bind(viewer,p.author_id).first());
+  const friends=(await friendship(db,viewer,p.author_id))==="accepted";
+  if(p.profile_visibility==="private"&&!follows&&!friends)return null;
+  if(p.visibility==="public"&&p.profile_visibility==="public")return p;
+  if(p.visibility==="followers"&&follows)return p;
+  if(p.visibility==="friends"&&friends)return p;
+  return null;
+}
 export default {
  async fetch(request,env) {
   const origin=originOf(request);
@@ -95,8 +108,37 @@ export default {
    if(path==="/api/social/feed"&&request.method==="GET"){
     const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||20)||20));
     const cursor=url.searchParams.get("before")||"9999";
-    const rows=await db.prepare("SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,u.nickname,u.profile_visibility FROM social_posts p JOIN social_users u ON u.portal_user_id=p.author_id WHERE p.deleted_at IS NULL AND p.created_at<? AND (p.author_id=? OR ((u.profile_visibility='public' AND p.visibility='public') OR (p.visibility IN ('public','followers') AND EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=? AND f.followed_id=p.author_id AND f.status='active')) OR (EXISTS(SELECT 1 FROM social_friendships x WHERE x.status='accepted' AND ((x.requester_id=? AND x.addressee_id=p.author_id) OR (x.requester_id=p.author_id AND x.addressee_id=?))) AND p.visibility IN ('public','followers','friends')))) AND NOT EXISTS(SELECT 1 FROM social_blocks z WHERE (z.blocker_id=? AND z.blocked_id=p.author_id) OR (z.blocker_id=p.author_id AND z.blocked_id=?)) ORDER BY p.created_at DESC LIMIT ?").bind(cursor,user.id,user.id,user.id,user.id,user.id,user.id,limit).all();
+    const rows=await db.prepare("SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,u.nickname,u.profile_visibility,(SELECT COUNT(*) FROM social_likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM social_comments c WHERE c.post_id=p.id) AS comment_count,EXISTS(SELECT 1 FROM social_likes ml WHERE ml.post_id=p.id AND ml.user_id=?) AS liked_by_me FROM social_posts p JOIN social_users u ON u.portal_user_id=p.author_id WHERE p.deleted_at IS NULL AND p.created_at<? AND (p.author_id=? OR ((u.profile_visibility='public' AND p.visibility='public') OR (p.visibility IN ('public','followers') AND EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=? AND f.followed_id=p.author_id AND f.status='active')) OR (EXISTS(SELECT 1 FROM social_friendships x WHERE x.status='accepted' AND ((x.requester_id=? AND x.addressee_id=p.author_id) OR (x.requester_id=p.author_id AND x.addressee_id=?))) AND p.visibility IN ('public','followers','friends')))) AND NOT EXISTS(SELECT 1 FROM social_blocks z WHERE (z.blocker_id=? AND z.blocked_id=p.author_id) OR (z.blocker_id=p.author_id AND z.blocked_id=?)) ORDER BY p.created_at DESC LIMIT ?").bind(user.id,cursor,user.id,user.id,user.id,user.id,user.id,user.id,limit).all();
     return json({ok:true,posts:rows.results||[]},200,origin||ALLOWED_ORIGIN);
+   }
+   const postLike=path.match(/^\/api\/social\/posts\/([^/]+)\/like$/);
+   if(postLike&&(request.method==="POST"||request.method==="DELETE")){
+    const postId=decodeURIComponent(postLike[1]),p=await visiblePost(db,user.id,postId);
+    if(!p)return json({ok:false,error:"post_unavailable"},404,origin||ALLOWED_ORIGIN);
+    if(request.method==="POST"){
+     await db.prepare("INSERT INTO social_likes(post_id,user_id) VALUES(?,?) ON CONFLICT(post_id,user_id) DO NOTHING").bind(postId,user.id).run();
+     if(p.author_id!==user.id)await notify(db,p.author_id,user.id,"post_like",postId);
+    }else await db.prepare("DELETE FROM social_likes WHERE post_id=? AND user_id=?").bind(postId,user.id).run();
+    const count=await db.prepare("SELECT COUNT(*) AS total FROM social_likes WHERE post_id=?").bind(postId).first();
+    return json({ok:true,liked:request.method==="POST",like_count:count?.total||0},200,origin||ALLOWED_ORIGIN);
+   }
+   const postComments=path.match(/^\/api\/social\/posts\/([^/]+)\/comments$/);
+   if(postComments&&request.method==="GET"){
+    const postId=decodeURIComponent(postComments[1]);if(!await visiblePost(db,user.id,postId))return json({ok:false,error:"post_unavailable"},404,origin||ALLOWED_ORIGIN);
+    const rows=await db.prepare("SELECT c.id,c.author_id,c.body,c.created_at,u.nickname FROM social_comments c JOIN social_users u ON u.portal_user_id=c.author_id WHERE c.post_id=? ORDER BY c.created_at ASC LIMIT 100").bind(postId).all();
+    return json({ok:true,comments:rows.results||[]},200,origin||ALLOWED_ORIGIN);
+   }
+   if(postComments&&request.method==="POST"){
+    const postId=decodeURIComponent(postComments[1]),p=await visiblePost(db,user.id,postId),b=await body(request);
+    if(!p)return json({ok:false,error:"post_unavailable"},404,origin||ALLOWED_ORIGIN);
+    if(typeof b.body!=="string"||!b.body.trim()||b.body.length>1200)return json({ok:false,error:"invalid_comment"},400,origin||ALLOWED_ORIGIN);
+    const commentId=id();await db.prepare("INSERT INTO social_comments(id,post_id,author_id,body) VALUES(?,?,?,?)").bind(commentId,postId,user.id,b.body.trim()).run();
+    if(p.author_id!==user.id)await notify(db,p.author_id,user.id,"post_comment",postId);
+    return json({ok:true,comment:{id:commentId,post_id:postId,author_id:user.id,body:b.body.trim()}},201,origin||ALLOWED_ORIGIN);
+   }
+   if(path==="/api/social/inbox"&&request.method==="GET"){
+    const rows=await db.prepare("WITH threads AS (SELECT CASE WHEN sender_id=? THEN recipient_id ELSE sender_id END AS peer_id, id, sender_id, recipient_id, body, created_at, ROW_NUMBER() OVER(PARTITION BY CASE WHEN sender_id=? THEN recipient_id ELSE sender_id END ORDER BY created_at DESC) AS rn FROM social_messages WHERE sender_id=? OR recipient_id=?) SELECT t.peer_id,u.nickname,t.body AS last_message,t.created_at AS last_message_at,(SELECT COUNT(*) FROM social_messages unread WHERE unread.sender_id=t.peer_id AND unread.recipient_id=? AND unread.read_at IS NULL) AS unread_count FROM threads t JOIN social_users u ON u.portal_user_id=t.peer_id WHERE t.rn=1 AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=? AND b.blocked_id=t.peer_id) OR (b.blocker_id=t.peer_id AND b.blocked_id=?)) ORDER BY t.created_at DESC LIMIT 50").bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+    return json({ok:true,conversations:rows.results||[]},200,origin||ALLOWED_ORIGIN);
    }
    const postMatch=path.match(/^\/api\/social\/posts\/([a-f0-9-]+)$/i);
    if(postMatch&&request.method==="DELETE"){
