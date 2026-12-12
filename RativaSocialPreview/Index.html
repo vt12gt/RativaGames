@@ -50,14 +50,14 @@ let sessionToken='',currentUserId='';
 const $=id=>document.getElementById(id);
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2400)}
 function pick(o,...keys){for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null)return o[k];return ''}
-function unwrap(d){return d?.player||d?.jogador||d?.user||d?.usuario||d?.perfil||d?.data||d}
+function unwrap(d){const q=[d],seen=new Set();while(q.length&&seen.size<12){const p=q.shift();if(!p||typeof p!=='object'||seen.has(p))continue;seen.add(p);const id=p.id??p.user_id??p.userId??p.player_id??p.playerId;const nick=p.nickname??p.nick??p.username??p.nome??p.apelido;if(id!=null&&nick!=null)return p;for(const k of ['jogador','player','user','usuario','perfil','data','result'])if(p[k]&&typeof p[k]==='object')q.push(p[k]);}return d||{}}
 async function verifySession(){
  let token='';try{token=localStorage.getItem(TOKEN_KEY)||''}catch{}sessionToken=token;
  if(!token){$('authLabel').textContent='Entre no portal para continuar';$('apiStatus').textContent='Sessão não encontrada';$('apiDot').className='dot off';$('apiDetail').textContent='Abra a Rativa Social depois de entrar na sua conta RativaGames.';return}
  try{
   const r=await fetch(AUTH_API+'/api/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
   const d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw new Error(d.error||'Sessão inválida');
-  const p=unwrap(d)||{},nick=String(pick(p,'nickname','apelido','nick','name','username')||'Jogador');currentUserId=String(p.id||p.player_id||p.user_id||'');
+  const p=unwrap(d)||{},nick=String(pick(p,'nickname','apelido','nick','name','username','nome')||'Jogador');currentUserId=String(p.id||p.player_id||p.playerId||p.user_id||p.userId||'');
   $('authLabel').textContent='Conta conectada';$('topNick').textContent=nick;$('sideNick').textContent=nick;
   const initial=[...nick][0]?.toUpperCase()||'R';$('topAvatar').textContent=initial;$('sideAvatar').textContent=initial;$('composeAvatar').textContent=initial;
   const sr=await fetch(SOCIAL_API+'/api/social/me',{headers:{Accept:'application/json',Authorization:'Bearer '+token},cache:'no-store'});
