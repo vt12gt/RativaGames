@@ -238,6 +238,7 @@ export default {
    }
    return json({ok:false,error:"not_found"},404,origin||ALLOWED_ORIGIN);
   } catch(e) {
+   console.error("RATIVA_SOCIAL_API_ERROR",String(e?.message||e),String(e?.stack||""));
    const known=["invalid_json","payload_too_large"].includes(e?.message);
    return json({ok:false,error:known?e.message:"internal_error"},known?400:500,origin||ALLOWED_ORIGIN);
   }
