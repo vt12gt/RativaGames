@@ -14,7 +14,7 @@ function tokenOf(req) { const m=(req.headers.get("Authorization")||"").match(/^B
 async function authenticate(req,env) {
   const token=tokenOf(req); if(!token||token.length>4096)return null;
   const base=String(env.AUTH_API_URL||DEFAULT_AUTH_API).replace(/\/+$/,"");
-  const res=await fetch(base+"/api/me",{headers:{Authorization:"Bearer "+token,Accept:"application/json"},redirect:"error",cf:{cacheTtl:0}});
+  const res=await fetch(base+"/api/me",{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cf:{cacheTtl:0}});
   if(!res.ok)return null;
   const p=await res.json().catch(()=>null);
   if(!p||p.ok===false)return null;
