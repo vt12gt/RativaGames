@@ -17,9 +17,16 @@ O Worker valida a sessão chamando `GET /api/me` na API central existente. Ele n
 
 ## Rotas atualmente implantadas
 
-- `GET /health`: informa o serviço e modo de fundação.
-- `GET /api/social/me`: valida a sessão central, cria o perfil social inicial e retorna o perfil.
-- `PATCH /api/social/profile`: atualiza bio, visibilidade pública/privada e política de mensagens.
+- GET /health: informa o serviço.
+- GET /api/social/me e PATCH /api/social/profile: perfil e preferências.
+- POST /api/social/posts, GET /api/social/feed e DELETE /api/social/posts/:id: publicações permanentes em texto e feed com regras de visibilidade.
+- POST/GET /api/social/stories: Stories em texto com expiração lógica de 24 horas.
+- POST/DELETE /api/social/users/:id/follow, GET /api/social/follow-requests e POST /api/social/follow-requests/:id/accept: seguir e aceitar pedidos de perfis privados.
+- POST /api/social/users/:id/friend, GET /api/social/friend-requests, POST /api/social/friend-requests/:id/accept e GET /api/social/friends: amizade com aceite.
+- POST/DELETE /api/social/users/:id/block: bloqueio.
+- POST /api/social/messages e GET /api/social/messages/:userId: mensagens privadas com política de recebimento.
+- GET /api/social/notifications: notificações.
+- POST /api/social/reports: denúncias.
 
 ## Modelo de dados preparado
 
@@ -39,15 +46,17 @@ O Worker valida a sessão chamando `GET /api/me` na API central existente. Ele n
 - `worker.js`: API independente.
 - `wrangler.toml`: configuração local do Worker e binding D1.
 
-## Segurança e próximos passos
+## Segurança, limites atuais e próximos passos
 
-- Aplicar autorização de leitura e escrita no servidor para perfil privado, seguidores, amizades e bloqueios.
-- Implementar endpoints de posts, Stories, seguir, amizade, mensagens, notificações, denúncias e bloqueios.
-- Adicionar rate limits, limites de payload, validação de mídia e logs de moderação.
-- Implementar expiração e limpeza agendada de Stories.
-- Testar com duas contas e dois aparelhos antes de liberar a interface.
-- Não guardar token central em D1, logs ou URLs.
+- Todas as rotas sociais exigem uma sessão central válida; o token não é gravado no D1.
+- A API aplica limites de tamanho, validação de campos, CORS restrito e verificações de bloqueio/visibilidade nas rotas implementadas.
+- A interface já valida a sessão central, carrega o perfil, feed e lista de amigos, e permite publicar texto.
+- Stories ainda são somente texto; upload de fotos/vídeos não foi implementado.
+- Mensagens e notificações têm endpoints, mas a interface de conversas, presença em tempo real e atualização automática ainda precisam ser construídas.
+- Stories deixam de aparecer após 24 horas; a limpeza física periódica ainda não foi configurada.
+- Rate limiting persistente, controles de moderação administrativa, testes de integração com duas contas e revisão de segurança continuam pendentes.
+- Não liberar para uso público até concluir esses testes.
 
 ## Estado
 
-Infraestrutura criada e Worker implantado. A fundação do perfil está no ar, mas a rede social ainda não está pronta para uso público: feed, Stories, relações e mensagens ainda não têm rotas operacionais. A interface pública ainda não foi conectada ao backend.
+Infraestrutura isolada criada. API social v1 implantada com perfil, publicações em texto, feed, Stories em texto, seguidores, amizades, bloqueios, mensagens, notificações e denúncias. A interface foi conectada ao perfil, feed, publicação e lista de amigos. Ainda não está pronta para uso público: faltam testes de integração, upload de mídia, mensageria visual/tempo real, limpeza agendada de Stories e reforços de abuso/moderação.
