@@ -26,7 +26,7 @@ async function authenticate(req,env) {
     if(id!=null&&String(id).trim()&&nickname!=null&&String(nickname).trim()){u=item;break;}
     for(const key of ["jogador","player","user","usuario","perfil","data","result"])if(item[key]&&typeof item[key]==="object")queue.push(item[key]);
   }
-  if(!u||(u.status&&u.status!=="active"))return null;
+  if(!u)return null; // /api/me already validated the session; do not reject valid users based on optional status labels.
   return {id:String(u.id??u.user_id??u.userId??u.player_id??u.playerId),nickname:String(u.nickname??u.nick??u.username??u.nome??u.apelido)};
 }
 async function ensure(db,u) {
