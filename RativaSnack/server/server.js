@@ -385,21 +385,61 @@ wss.on('connection', (ws, req, user) => {
     let room = roomId && rooms.get(roomId);
 
     if (m.t === 'pix_join') {
-      const challengeId = String(m.challengeId || '').trim();
-      if (!challengeId || challengeId.length > 100 || roomByUser.has(user.id)) { send(ws, { t: 'room_closed', message: 'Não foi possível entrar no Desafio Pix.' }); return; }
-      let verified;
-      try { verified = await pixChallengeUpstream('/api/challenge', 'GET', undefined, user.token); }
-      catch (_) { send(ws, { t: 'room_closed', message: 'Não foi possível validar sua inscrição no Desafio Pix.' }); return; }
-      const challenge = verified && verified.data && verified.data.challenge;
-      const registered = challenge && Array.isArray(challenge.players) && challenge.players.some(p => String(p.user_id) === String(user.id));
-      if (verified.status !== 200 || !verified.data.ok || !challenge || String(challenge.id) !== challengeId || challenge.status !== 'active' || !registered) {
-        send(ws, { t: 'room_closed', message: 'Inscrição não encontrada ou Desafio Pix já iniciado.' }); return;
+      const requestedId = String(m.challengeId || '').trim();
+      const password = String(m.password || '');
+      if (!requestedId || requestedId.length > 100 || !password || password.length > 128 || roomByUser.has(user.id)) {
+        send(ws, { t: 'room_closed', message: 'Informe o ID e a senha da sala. Se já estiver em outra sala, saia dela primeiro.' });
+        return;
       }
-      const roomKey = 'pix:' + challengeId;
+      let verified;
+      try {
+        verified = await pixChallengeUpstream('/api/challenge', 'GET', undefined, user.token);
+      } catch (_) {
+        send(ws, { t: 'room_closed', message: 'Não foi possível consultar o Desafio Pix. Tente novamente.' });
+        return;
+      }
+      const challenge = verified && verified.data && verified.data.challenge;
+      const matchesId = challenge && (
+        String(challenge.id) === requestedId ||
+        String(challenge.room_id || '') === requestedId
+      );
+      if (verified.status !== 200 || !verified.data.ok || !challenge || !matchesId || challenge.status !== 'active') {
+        send(ws, { t: 'room_closed', message: 'ID inválido, Desafio Pix não está aberto ou a Staff já iniciou a partida.' });
+        return;
+      }
+
+      const canonicalId = String(challenge.id);
+      let joined;
+      try {
+        joined = await pixChallengeUpstream('/api/challenge', 'POST', {
+          action: 'join',
+          challenge_id: canonicalId,
+          password
+        }, user.token);
+      } catch (_) {
+        send(ws, { t: 'room_closed', message: 'Não foi possível validar a senha e registrar sua entrada. Tente novamente.' });
+        return;
+      }
+      if (joined.status !== 200 || !joined.data || joined.data.ok !== true) {
+        const reason = String(joined.data && joined.data.error || '');
+        const messages = {
+          invalid_room_password: 'Senha incorreta. Confira a senha enviada pela Staff.',
+          challenge_not_open: 'Este Desafio Pix já foi iniciado ou encerrado.',
+          room_full: 'A sala já atingiu o limite de 10 jogadores.',
+          invalid_session: 'Sua sessão expirou. Entre novamente pelo portal RativaGames.'
+        };
+        send(ws, { t: 'room_closed', message: messages[reason] || 'Não foi possível confirmar sua inscrição no Desafio Pix.' });
+        return;
+      }
+
+      const roomKey = 'pix:' + canonicalId;
       room = rooms.get(roomKey);
-      if (!room) room = createRoom('challenge', challengeId);
+      if (!room) room = createRoom('challenge', canonicalId);
       room.started = true;
-      if (room.players.size >= MAX_PLAYERS) { send(ws, { t: 'full' }); return; }
+      if (room.players.size >= MAX_PLAYERS) {
+        send(ws, { t: 'room_closed', message: 'A sala já atingiu o limite de 10 jogadores.' });
+        return;
+      }
       addPlayer(room, user, ws);
       return;
     }
